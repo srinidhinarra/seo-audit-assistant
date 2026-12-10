@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SEO Audit Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#222}
+input{padding:.5rem;width:60%}button{padding:.5rem 1rem}
+table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border:1px solid #ccc;padding:4px 6px;font-size:.85rem;text-align:left}
+.pass{color:#0a7d33;font-weight:600}.fail{color:#b3261e;font-weight:600}
+.score{font-size:2.5rem;font-weight:700}.card{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}
+</style></head><body>
+<h1>SEO Audit Assistant</h1>
+<form id="f"><input id="url" placeholder="https://example.com" required>
+<button>Audit</button> <span id="status"></span></form>
+<div id="out"></div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tag=ok=>ok?'<span class="pass">PASS</span>':'<span class="fail">FAIL</span>';
+document.getElementById("f").onsubmit=async e=>{
+  e.preventDefault();const st=document.getElementById("status"),out=document.getElementById("out");
+  st.textContent="Crawling... (can take a minute)";out.innerHTML="";
+  const r=await fetch("/audit",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({url:document.getElementById("url").value})});
+  const d=await r.json();st.textContent="";
+  if(!r.ok){out.innerHTML='<p class="fail">Error: '+esc(d.error||JSON.stringify(d.detail))+'</p>';return;}
+  const m=d.metrics;
+  let h=`<div class="card"><div class="score">${d.score.overall}/100</div>
+   <div>${esc(d.score.grade)} &middot; ${d.pages_crawled} pages crawled &middot; ${esc(d.url)}</div></div>`;
+  h+=`<div class="card"><h3>Action list (${esc(d.actions.source)})</h3>${d.actions.note?"<p><small>"+esc(d.actions.note)+"</small></p>":""}<ol>${d.actions.items.map(i=>"<li>"+esc(i)+"</li>").join("")}</ol></div>`;
+  h+=`<div class="card"><h3>1. ${m.title_meta.name} ${tag(m.title_meta.passed)}</h3>
+   <table><tr><th>Page</th><th>Title (len)</th><th>Meta (len)</th></tr>`+
+   m.title_meta.pages.map(p=>`<tr><td>${esc(p.url)}</td><td>${tag(p.title_ok)} ${p.title_length}</td><td>${tag(p.meta_ok)} ${p.meta_length}</td></tr>`).join("")+`</table></div>`;
+  h+=`<div class="card"><h3>2. ${m.broken_links.name} ${tag(m.broken_links.passed)}</h3>
+   <p>${m.broken_links.links_checked} links checked, ${m.broken_links.broken_count} broken</p>`+
+   (m.broken_links.broken.length?`<table><tr><th>Broken link</th><th>Status</th><th>Found on</th></tr>`+
+   m.broken_links.broken.map(b=>`<tr><td>${esc(b.link)}</td><td>${esc(b.status)}</td><td>${esc(b.found_on)}</td></tr>`).join("")+`</table>`:"")+`</div>`;
+  h+=`<div class="card"><h3>3. ${m.h1.name} ${tag(m.h1.passed)}</h3><p>${m.h1.pages_passing}/${m.h1.pages_total} pages</p></div>`;
+  h+=`<div class="card"><h3>4. ${m.image_alt.name} ${tag(m.image_alt.passed)}</h3><p>${m.image_alt.images_total-m.image_alt.images_without_alt}/${m.image_alt.images_total} images have alt</p></div>`;
+  h+=`<div class="card"><h3>5. ${m.structured_data.name} ${tag(m.structured_data.passed)}</h3><p>${m.structured_data.pages_with_schema}/${m.structured_data.pages_total} pages. Types: ${esc(m.structured_data.schema_types_found.join(", ")||"none")}</p></div>`;
+  out.innerHTML=h;
+};
+</script></body></html>
