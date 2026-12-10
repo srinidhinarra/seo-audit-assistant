@@ -30,7 +30,7 @@ document.getElementById("f").onsubmit=async e=>{
    <table><tr><th>Page</th><th>Title (len)</th><th>Meta (len)</th></tr>`+
    m.title_meta.pages.map(p=>`<tr><td>${esc(p.url)}</td><td>${tag(p.title_ok)} ${p.title_length}</td><td>${tag(p.meta_ok)} ${p.meta_length}</td></tr>`).join("")+`</table></div>`;
   h+=`<div class="card"><h3>2. ${m.broken_links.name} ${tag(m.broken_links.passed)}</h3>
-   <p>${m.broken_links.links_checked} links checked, ${m.broken_links.broken_count} broken</p>`+
+   <p>${m.broken_links.links_checked} links checked, ${m.broken_links.broken_count} broken${m.broken_links.links_not_checked?` <b>(${m.broken_links.links_not_checked} more links were NOT checked because of the check limit, so a pass only covers the links checked)</b>`:""}</p>`+
    (m.broken_links.broken.length?`<table><tr><th>Broken link</th><th>Status</th><th>Found on</th></tr>`+
    m.broken_links.broken.map(b=>`<tr><td>${esc(b.link)}</td><td>${esc(b.status)}</td><td>${esc(b.found_on)}</td></tr>`).join("")+`</table>`:"")+`</div>`;
   h+=`<div class="card"><h3>3. ${m.h1.name} ${tag(m.h1.passed)}</h3><p>${m.h1.pages_passing}/${m.h1.pages_total} pages</p></div>`;
